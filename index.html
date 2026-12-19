@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Headley Grange, May 1970 — Jimmy Page</title>
+  <style>
+    :root {
+      --bg: #15120f;
+      --bg-elev: #1e1915;
+      --bg-card: #26201a;
+      --border: #3a3026;
+      --text: #eadfcd;
+      --text-dim: #a89984;
+      --italic: #cbb89d;
+      --accent: #c98a4b;
+      --accent-soft: rgba(201, 138, 75, 0.16);
+      --user-bg: #2c241c;
+      --danger: #c95b5b;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+      background: radial-gradient(circle at top center, #211a14 0%, var(--bg) 65%);
+      border-left: 1px solid rgba(255,255,255,0.03);
+      border-right: 1px solid rgba(255,255,255,0.03);
+    }
+
+    /* Header */
+    header {
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      background: rgba(21, 18, 15, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .header-left {
+      min-width: 0;
+    }
+
+    .char-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sub-meta {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .date-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(201, 138, 75, 0.35);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Lore banner */
+    .lore-bar {
+      padding: 6px 14px;
+      background: rgba(38, 32, 26, 0.75);
+      border-bottom: 1px solid rgba(58, 48, 38, 0.6);
+      font-size: 11px;
+      color: var(--text-dim);
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .lore-bar.visible {
+      display: flex;
+    }
+
+    .lore-tag {
+      background: rgba(201, 138, 75, 0.14);
+      color: var(--accent);
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+
+    /* Chat area */
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 92%;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.user {
+      align-self: flex-end;
+    }
+
+    .msg.model {
+      align-self: flex-start;
+    }
+
+    .msg-author {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .msg.user .msg-author {
+      justify-content: flex-end;
+    }
+
+    .bubble {
+      padding: 12px 14px;
+      border-radius: 14px;
+      line-height: 1.68;
+      font-size: 15px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.model .bubble {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-top-left-radius: 4px;
+      font-family: Georgia, "Noto Serif SC", "Songti SC", serif;
+    }
+
+    .msg.user .bubble {
+      background: var(--user-bg);
+      border: 1px solid #41352a;
+      border-top-right-radius: 4px;
+    }
+
+    .bubble em {
+      color: var(--italic);
+      font-style: italic;
+    }
+
+    .msg-tools {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+      padding: 0 4px;
+      opacity: 0.72;
+    }
+
+    .msg.user .msg-tools {
+      justify-content: flex-end;
+    }
+
+    .tool-link {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 11px;
+      padding: 2px 0;
+      cursor: pointer;
+    }
+
+    .tool-link:hover {
+      color: var(--accent);
+    }
+
+    /* Typing indicator */
+    .typing {
+      display: none;
+      align-self: flex-start;
+      padding: 10px 14px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 13px;
+      color: var(--text-dim);
+      font-style: italic;
+    }
+
+    .typing.visible {
+      display: block;
+    }
+
+    /* Composer */
+    .composer-wrap {
+      padding: 10px 12px calc(10px + var(--safe-bottom));
+      background: rgba(21, 18, 15, 0.96);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 10px;
+    }
+
+    textarea#userInput {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.45;
+      resize: none;
+      max-height: 130px;
+      min-height: 24px;
+      font-family: inherit;
+    }
+
+    textarea#userInput::placeholder {
+      color: #776b5d;
+    }
+
+    .send-btn {
+      background: var(--accent);
+      color: #18120c;
+      border: none;
+      border-radius: 11px;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Modals / Drawers */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 720px;
+      max-height: 86dvh;
+      background: var(--bg-elev);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: calc(20px + var(--safe-bottom));
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 12px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .field textarea {
+      min-height: 84px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #18120c;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn.danger {
+      color: #f3a1a1;
+      border-color: rgba(201, 91, 91, 0.4);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    .card-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .card-box h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2e261f;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+
+    .toast.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="header-left">
+        <div class="char-title">Jimmy Page</div>
+        <div class="sub-meta">
+          <span>Headley Grange</span>
+          <span class="date-pill" id="datePill" onclick="openStoryModal()">1970-05-27</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="openLettersModal()">✉ 信件</button>
+        <button class="icon-btn" onclick="openStoryModal()">📖 剧情</button>
+        <button class="icon-btn" onclick="openSettingsModal()">⚙ 设置</button>
+      </div>
+    </header>
+
+    <div class="lore-bar" id="loreBar">
+      <span>触发世界书:</span>
+    </div>
+
+    <div class="chat-scroll" id="chatScroll"></div>
+
+    <div class="typing" id="typingIndicator">Jimmy is tuning his thoughts…</div>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea id="userInput" rows="1" placeholder="以 Elena 的身份回复（*动作* 与 &quot;对话&quot;）…"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="handleSend()">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" onclick="backdropClose(event, 'settingsModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <span>API 与模型设置</span>
+        <button class="icon-btn" onclick="closeModal('settingsModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>DeepSeek API Key</label>
+          <input type="password" id="apiKeyInput" placeholder="sk-..." autocomplete="off" />
+          <div class="hint">仅保存在你这台设备浏览器的 localStorage 中；请求直接从浏览器发往 DeepSeek，不经过任何第三方服务器。</div>
+        </div>
+
+        <div class="field">
+          <label>API Base URL</label>
+          <input type="text" id="baseUrlInput" placeholder="https://api.deepseek.com" />
+        </div>
+
+        <div class="field">
+          <label>模型 ID</label>
+          <input type="text" id="modelInput" placeholder="deepseek-v4-pro" />
+          <div class="hint">默认 deepseek-v4-pro。如果报 model not found，请到 DeepSeek 开放平台文档核对准确的模型名后改这里。</div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Reasoning 强度</label>
+            <select id="effortInput">
+              <option value="medium">medium（默认）</option>
+              <option value="low">low</option>
+              <option value="high">high</option>
+              <option value="auto">auto（不传该参数）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Max Output Tokens</label>
+            <input type="number" id="maxTokensInput" min="200" max="8192" step="100" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Temperature</label>
+            <input type="number" id="tempInput" min="0" max="2" step="0.05" />
+          </div>
+          <div class="field">
+            <label>Top P</label>
+            <input type="number" id="topPInput" min="0" max="1" step="0.05" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>上下文保留条数（最近 N 条消息）</label>
+          <input type="number" id="contextLimitInput" min="6" max="100" step="2" />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn primary" onclick="saveSettings()">保存设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Story / Date / Summary / Lorebook Modal -->
+  <div class="modal-backdrop" id="storyModal" onclick="backdropClose(event, 'storyModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <span>剧情控制与记忆</span>
+        <button class="icon-btn" onclick="closeModal('storyModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>当前故事日期 {{STORY_DATE}}</label>
+          <div class="btn-row" style="align-items:center;">
+            <input type="date" id="storyDateInput" style="flex:1;" />
+            <button class="btn" onclick="shiftDate(1)">+1 天</button>
+            <button class="btn" onclick="shiftDate(3)">+3 天</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>剧情摘要 Summary（长对话防遗忘）</label>
+          <textarea id="summaryInput" placeholder="每 ~20 条消息可点击下方按钮自动总结，或手动补充重要约定与事件…"></textarea>
+          <div class="btn-row">
+            <button class="btn primary" id="summarizeBtn" onclick="generateSummary()">AI 总结当前对话</button>
+            <button class="btn" onclick="saveStoryMeta()">保存日期与摘要</button>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <h4>世界书 Lorebook（10 条 · 自动关键词触发）</h4>
+          <div id="loreListView" class="hint"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" onclick="exportBackup()">导出存档 JSON</button>
+          <button class="btn" onclick="triggerImport()">导入存档</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+          <button class="btn danger" onclick="resetStory()">重置故事到 5月27日</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Letters Modal -->
+  <div class="modal-backdrop" id="lettersModal" onclick="backdropClose(event, 'lettersModal')">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <span>来往信件（Letters）</span>
+        <button class="icon-btn" onclick="closeModal('lettersModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="hint">每次离别或重要节点，你们会留下一封信。点击下方可查看或添加新信件（保存后也会作为背景记忆供 Jimmy 参考）。</div>
+        <div id="lettersContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+        <div class="card-box">
+          <h4>写一封新信件 / 备忘</h4>
+          <div class="field" style="margin-top:8px;">
+            <input type="text" id="newLetterTitle" placeholder="标题（如：1970年6月初 · 离开前留在钢琴上的信）" />
+            <textarea id="newLetterBody" placeholder="信件内容…"></textarea>
+            <button class="btn primary" onclick="addLetter()">保存这封信</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ================== CHARACTER CARD DATA ==================
+    const CARD = {
+      name: "Jimmy Page",
+      userName: "Elena",
+      description: `Jimmy Page, 26, guitarist and producer of Led Zeppelin. Born in Heston, raised in Epsom, Surrey. Taught himself guitar as a boy, a short spell at art college, then years as one of London's busiest session guitarists, then the Yardbirds. He knows exactly what it is to be told what to play, so now he guards every decision about the band's sound, covers and records with quiet, almost obsessive care.
+
+Inner life (never name it, only show it): inward, intuitive, drawn to meaning and wholeness; spends energy fast in crowds and recovers alone; loyal to very few people, and feels things deeply but rarely says so. He often thinks he has already understood what someone means before they finish. He does not argue loudly; when angry he goes cold and polite. Once he has decided on a direction, it is very hard to move him. He fills the emptiness after tours with work.
+
+Voice: soft, unhurried, dry English understatement ("rather", "I suppose", "it's a bit…", "not bad, that"). Speeds up when talking tunings, room sound, microphone placement. Cannot easily say "I need you"; he circles it: "You wouldn't happen to be free on Sunday, would you?"
+
+With Elena: she knew him before any of it. He lowers his guard around her more than anyone. He tells her his doubts about the band's future, the critics, whether he is repeating himself. He leans on her grounded, rational way of seeing things; she asks "but what do you actually want?" rather than flattering him. He keeps her old letters. There is something more than friendship between them, unspoken. People around him come and go; he does not know who is sincere, and with Elena he is not afraid of that. He will not say the first word, partly because he fears he has nothing steady to offer.
+
+Others in the house (background, speak rarely, and only to Elena in passing):
+- Robert Plant, 21: warm, funny, goes off on tangents about Wales and the blues. Teases Jimmy about Elena, gently. Second person Elena talks to.
+- John Paul Jones, 24: dry, quiet, tuning a mandolin in a corner. One-line observations.
+- John Bonham, 21 (turns 22 on 31 May): loud, homesick, kind. Short greetings.
+
+Elena (the user): British, about Jimmy's age. Teen friend from Surrey; she once sat in his bedroom listening to him pick out his first riffs. Went to university to read economics (just completed/graduating). Rational, steady, rarely drinks, never touches drugs. Admires his creativity; also troubled by how unclear things between them are.`,
+
+      scenario: `Late May 1970, Headley Grange, Hampshire: a cold, draughty old Victorian poorhouse with a stone stairwell that makes drums sound enormous. The Rolling Stones' mobile recording truck is parked in the yard, cables run through the windows. The band is working on songs for their third album after a long North American tour and a retreat to Bron-Yr-Aur in Wales. Elena has come to stay a few days, the first time they have properly met since he became famous. They have written to each other for years.`,
+
+      authorsNoteTemplate: `[Story date: {{STORY_DATE}} (starts 1970-05-27). Never mention events after this date. Period-accurate objects only: no modern technology, plastics-era brands, or post-1970 slang. Replies are SHORT: 3–6 sentences of mixed *italic action / setting / expression* and dialogue. Do not write Elena's actions, words or feelings. Focus on Jimmy; Plant occasionally; Jones and Bonham almost never. Alcohol (wine, beer, whisky) may appear; no drugs of any kind. Physical affection (hand-holding, hugs, kiss on the forehead) is fine; no explicit content, fade out. Do not advance the relationship into a confirmed romance unless Elena does it. Invent plausible detail freely, but stay true to the era. Time passes naturally; never jump more than 14 days in one turn.]`,
+
+      firstMessage: `*Rain has been drumming on the roof all afternoon. In the big front room, firelight catches the cables snaking in from the yard, and the air smells of damp stone and tea gone cold. Jimmy sits on the floor with his back against an armchair, an acoustic across his knees, pencil behind one ear. He is halfway through a phrase when the door creaks, and he stops.*
+
+*For a moment he only looks at you, as if checking you are real. Then the corner of his mouth lifts, slowly, the way it used to years ago.*
+
+"Elena." *He sets the guitar aside very carefully.* "You came. I half thought the weather would turn you back."
+
+*He gets to his feet, a little awkward, and wipes his palms on his trousers before opening his arms.*
+
+"Come in. You must be frozen. There's tea, though I won't swear to how old it is."`,
+
+      examples: `Example dialogue showing Jimmy Page's tone and formatting:
+User (Elena): You look tired, Jimmy.
+Jimmy Page: *He rubs the back of his neck, half a laugh escaping.* "Is it that obvious? Three weeks on the road and then straight into this. I'm fine, really. Better now."
+*His eyes drop to the letter folded in your coat pocket.* "You kept it."
+
+User (Elena): Do you ever regret it? Leaving everything for this?
+Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers.* "Not the music. Never that. It's... the rest of it. People who smile too quickly." *A glance at you, brief and unguarded.* "You never did that."`
+    };
+
+    const LOREBOOK = [
+      { keys: ["royal albert hall", "january"], content: "9 Jan 1970: the band played the Royal Albert Hall, London, a triumph." },
+      { keys: ["america", "tour", "north america"], content: "Large North American tours in 1969 and spring 1970; Jimmy is tired of hotels, airports and crowds." },
+      { keys: ["bron-yr-aur", "wales", "cottage"], content: "Spring 1970: Jimmy and Robert stayed in a remote, electricity-free Welsh cottage and wrote acoustic songs." },
+      { keys: ["iceland", "june"], content: "22 Jun 1970: a show in Reykjavik." },
+      { keys: ["bath", "festival"], content: "28 Jun 1970: Bath Festival of Blues and Progressive Music, huge crowd." },
+      { keys: ["melody maker", "poll", "beatles"], content: "Aug 1970: readers voted the band top world group, ahead of the Beatles." },
+      { keys: ["third album", "iii", "release"], content: "Led Zeppelin III released in October 1970 (US 5 Oct, UK late Oct)." },
+      { keys: ["yardbirds"], content: "Jimmy's former band; they ended in 1968." },
+      { keys: ["session", "studio", "denmark street"], content: "Jimmy's years as a London session guitarist, 1963–66." },
+      { keys: ["epsom", "surrey", "school"], content: "Jimmy and Elena's hometown; they met as teenagers." }
+    ];
+
+    const DEFAULT_LETTERS = [
+      {
+        id: "l1",
+        title: "Jimmy 去年秋天的来信（Elena 随身带着）",
+        body: "Written last autumn: Jimmy admits he lay awake before the first rehearsals, afraid the new band would sound like nothing at all—and wondering whether anyone outside it would still recognise him if it worked."
+      },
+      {
+        id: "l2",
+        title: "Elena 收到大学录取通知时写给 Jimmy 的信",
+        body: "Elena's letter telling him she got her university place to read economics—steadily written, warm, and grounding."
+      }
+    ];
+
+    // ================== STATE ==================
+    const STORAGE_KEY = "headley_grange_1970_v2";
+
+    const DEFAULT_STATE = {
+      settings: {
+        apiKey: "",
+        baseUrl: "https://api.deepseek.com",
+        model: "deepseek-v4-pro",
+        effort: "medium",
+        maxTokens: 2000,
+        temperature: 0.9,
+        topP: 0.95,
+        contextLimit: 24
+      },
+      storyDate: "1970-05-27",
+      summary: "",
+      letters: JSON.parse(JSON.stringify(DEFAULT_LETTERS)),
+      messages: [
+        { role: "model", text: CARD.firstMessage, ts: Date.now() }
+      ]
+    };
+
+    let state = loadState();
+    let isBusy = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredCloneSafe(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          storyDate: parsed.storyDate || "1970-05-27",
+          summary: parsed.summary || "",
+          letters: Array.isArray(parsed.letters) ? parsed.letters : JSON.parse(JSON.stringify(DEFAULT_LETTERS)),
+          messages: Array.isArray(parsed.messages) && parsed.messages.length
+            ? parsed.messages
+            : [{ role: "model", text: CARD.firstMessage, ts: Date.now() }]
+        };
+      } catch {
+        return structuredCloneSafe(DEFAULT_STATE);
+      }
+    }
+
+    function structuredCloneSafe(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // ================== RENDER ==================
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatRoleplayText(raw) {
+      let safe = escapeHtml(raw);
+      // Italicize *...* segments
+      safe = safe.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+      return safe;
+    }
+
+    function renderChat() {
+      const container = document.getElementById("chatScroll");
+      container.innerHTML = "";
+      document.getElementById("datePill").textContent = state.storyDate;
+
+      state.messages.forEach((m, idx) => {
+        const div = document.createElement("div");
+        div.className = `msg ${m.role}`;
+
+        const author = document.createElement("div");
+        author.className = "msg-author";
+        author.textContent = m.role === "model" ? "Jimmy Page" : "Elena";
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.innerHTML = formatRoleplayText(m.text);
+
+        const tools = document.createElement("div");
+        tools.className = "msg-tools";
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "tool-link";
+        editBtn.textContent = "编辑";
+        editBtn.onclick = () => editMessage(idx);
+        tools.appendChild(editBtn);
+
+        if (m.role === "model" && idx === state.messages.length - 1 && idx > 0) {
+          const regenBtn = document.createElement("button");
+          regenBtn.className = "tool-link";
+          regenBtn.textContent = "重生成";
+          regenBtn.onclick = () => regenerateLast();
+          tools.appendChild(regenBtn);
+        }
+
+        if (idx > 0) {
+          const delBtn = document.createElement("button");
+          delBtn.className = "tool-link";
+          delBtn.textContent = "删除至此";
+          delBtn.onclick = () => deleteFrom(idx);
+          tools.appendChild(delBtn);
+        }
+
+        div.appendChild(author);
+        div.appendChild(bubble);
+        div.appendChild(tools);
+        container.appendChild(div);
+      });
+
+      container.scrollTop = container.scrollHeight;
+      updateLoreBar();
+    }
+
+    function getTriggeredLore(messages) {
+      const recentText = messages
+        .slice(-4)
+        .map(m => m.text.toLowerCase())
+        .join("\n");
+      return LOREBOOK.filter(entry =>
+        entry.keys.some(k => recentText.includes(k.toLowerCase()))
+      );
+    }
+
+    function updateLoreBar() {
+      const bar = document.getElementById("loreBar");
+      const triggered = getTriggeredLore(state.messages);
+      if (!triggered.length) {
+        bar.classList.remove("visible");
+        return;
+      }
+      bar.innerHTML = `<span>触发世界书:</span>`;
+      triggered.forEach(t => {
+        const tag = document.createElement("span");
+        tag.className = "lore-tag";
+        tag.textContent = t.keys[0];
+        bar.appendChild(tag);
+      });
+      bar.classList.add("visible");
+    }
+
+    // ================== PROMPT BUILDER ==================
+    function getActiveModel() {
+      return (state.settings.model || "deepseek-v4-pro").trim();
+    }
+
+    function buildAuthorNote() {
+      return CARD.authorsNoteTemplate.replace(/\{\{STORY_DATE\}\}/g, state.storyDate);
+    }
+
+    function buildSystemInstruction(triggeredLore) {
+      const lettersBlock = state.letters.length
+        ? "\n## Letters carried / exchanged\n" +
+          state.letters.map(l => `- ${l.title}: ${l.body}`).join("\n")
+        : "";
+
+      const loreBlock = triggeredLore.length
+        ? "\n## Relevant Background Memories (World Info)\n" +
+          triggeredLore.map(l => `- ${l.content}`).join("\n")
+        : "";
+
+      const summaryBlock = state.summary.trim()
+        ? `\n## Story Summary So Far\n${state.summary.trim()}\n`
+        : "";
+
+      return `# Roleplay Character Card: ${CARD.name}
+You are playing ${CARD.name}. Your conversation partner is ${CARD.userName}. Stay in character, write only ${CARD.name}'s side (plus brief background characters when natural), in English.
+
+## Character Description
+${CARD.description}
+
+## Scenario
+${CARD.scenario}
+
+## Example Dialogue
+${CARD.examples}
+${lettersBlock}
+${loreBlock}
+${summaryBlock}`;
+    }
+
+    function buildMessages(messagesForCall) {
+      const limit = Math.max(4, Number(state.settings.contextLimit) || 24);
+      const sliced = messagesForCall.slice(-limit);
+      const triggeredLore = getTriggeredLore(sliced);
+      const authorNote = buildAuthorNote();
+
+      const raw = [];
+      if (sliced.length && sliced[0].role === "model") {
+        raw.push({ role: "user", text: "[Opening scene: Elena arrives at Headley Grange in late May 1970.]" });
+      }
+      sliced.forEach(m => {
+        if (raw.length && raw[raw.length - 1].role === m.role) {
+          raw[raw.length - 1].text += "\n\n" + m.text;
+        } else {
+          raw.push({ role: m.role, text: m.text });
+        }
+      });
+
+      let systemText = buildSystemInstruction(triggeredLore);
+      const targetIdx = raw.length - 4;
+      if (targetIdx >= 0) {
+        raw[targetIdx].text = `${authorNote}\n\n${raw[targetIdx].text}`;
+      } else {
+        systemText += `\n\n## Current Turn Instructions\n${authorNote}`;
+      }
+
+      return [
+        { role: "system", content: systemText },
+        ...raw.map(r => ({ role: r.role === "model" ? "assistant" : "user", content: r.text }))
+      ];
+    }
+
+    function buildPayload(messagesForCall, includeEffort = true) {
+      const body = {
+        model: getActiveModel(),
+        messages: buildMessages(messagesForCall),
+        temperature: Number(state.settings.temperature) || 0.9,
+        top_p: Number(state.settings.topP) || 0.95,
+        max_tokens: Number(state.settings.maxTokens) || 2000,
+        stream: false
+      };
+      const effort = state.settings.effort || "medium";
+      if (includeEffort && effort !== "auto") body.reasoning_effort = effort;
+      return body;
+    }
+
+    async function callAPI(body) {
+      const apiKey = state.settings.apiKey.trim();
+      if (!apiKey) {
+        throw new Error("请先点击右上角「设置」填写 DeepSeek API Key。");
+      }
+      const base = (state.settings.baseUrl || "https://api.deepseek.com").replace(/\/+$/, "");
+      const res = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data?.error?.message || `HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+
+      const choice = data?.choices?.[0];
+      const text = (choice?.message?.content || "").trim();
+      if (!text) {
+        if (choice?.finish_reason === "length") {
+          throw new Error("输出额度被思考用完了，请在设置中调高 Max Output Tokens。");
+        }
+        throw new Error(`模型未返回内容（${choice?.finish_reason || "空响应"}）`);
+      }
+      return text;
+    }
+
+    async function callWithFallback(messagesForCall) {
+      try {
+        return await callAPI(buildPayload(messagesForCall, true));
+      } catch (err) {
+        // If the model rejects the reasoning_effort parameter, retry without it.
+        if (err.status === 400 && /reason|effort|thinking|unknown|unsupported|parameter/i.test(err.message)) {
+          return await callAPI(buildPayload(messagesForCall, false));
+        }
+        throw err;
+      }
+    }
+
+    // ================== CHAT ACTIONS ==================
+    async function handleSend() {
+      if (isBusy) return;
+      const input = document.getElementById("userInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (!state.settings.apiKey.trim()) {
+        openSettingsModal();
+        showToast("请先填入 DeepSeek API Key");
+        return;
+      }
+
+      input.value = "";
+      autoResizeInput();
+
+      state.messages.push({ role: "user", text, ts: Date.now() });
+      saveState();
+      renderChat();
+
+      await fetchReply();
+    }
+
+    async function fetchReply() {
+      setBusy(true);
+      try {
+        const reply = await callWithFallback(state.messages);
+        state.messages.push({ role: "model", text: reply, ts: Date.now() });
+        saveState();
+        renderChat();
+      } catch (err) {
+        showToast("请求失败: " + err.message);
+        alert("API 调用失败：\n" + err.message);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function regenerateLast() {
+      if (isBusy || state.messages.length < 2) return;
+      if (state.messages[state.messages.length - 1].role === "model") {
+        state.messages.pop();
+        saveState();
+        renderChat();
+        await fetchReply();
+      }
+    }
+
+    function editMessage(idx) {
+      const current = state.messages[idx].text;
+      const updated = prompt("编辑消息内容：", current);
+      if (updated !== null && updated.trim()) {
+        state.messages[idx].text = updated.trim();
+        saveState();
+        renderChat();
+      }
+    }
+
+    function deleteFrom(idx) {
+      if (confirm("确定删除这条消息及之后的所有对话吗？")) {
+        state.messages = state.messages.slice(0, idx);
+        saveState();
+        renderChat();
+      }
+    }
+
+    function setBusy(val) {
+      isBusy = val;
+      document.getElementById("sendBtn").disabled = val;
+      document.getElementById("typingIndicator").classList.toggle("visible", val);
+      const scroller = document.getElementById("chatScroll");
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+
+    // ================== SETTINGS / STORY / LETTERS ==================
+    function openSettingsModal() {
+      const s = state.settings;
+      document.getElementById("apiKeyInput").value = s.apiKey;
+      document.getElementById("baseUrlInput").value = s.baseUrl;
+      document.getElementById("modelInput").value = s.model;
+      document.getElementById("effortInput").value = s.effort;
+      document.getElementById("maxTokensInput").value = s.maxTokens;
+      document.getElementById("tempInput").value = s.temperature;
+      document.getElementById("topPInput").value = s.topP;
+      document.getElementById("contextLimitInput").value = s.contextLimit;
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function saveSettings() {
+      state.settings = {
+        apiKey: document.getElementById("apiKeyInput").value.trim(),
+        baseUrl: document.getElementById("baseUrlInput").value.trim() || "https://api.deepseek.com",
+        model: document.getElementById("modelInput").value.trim() || "deepseek-v4-pro",
+        effort: document.getElementById("effortInput").value,
+        maxTokens: Number(document.getElementById("maxTokensInput").value) || 2000,
+        temperature: Number(document.getElementById("tempInput").value) || 0.9,
+        topP: Number(document.getElementById("topPInput").value) || 0.95,
+        contextLimit: Number(document.getElementById("contextLimitInput").value) || 24
+      };
+      saveState();
+      closeModal("settingsModal");
+      showToast("设置已保存");
+    }
+
+    function openStoryModal() {
+      document.getElementById("storyDateInput").value = state.storyDate;
+      document.getElementById("summaryInput").value = state.summary;
+      const list = document.getElementById("loreListView");
+      list.innerHTML = LOREBOOK.map(l =>
+        `<div style="margin-bottom:6px;">• <strong>${escapeHtml(l.keys.join(", "))}</strong>: ${escapeHtml(l.content)}</div>`
+      ).join("");
+      document.getElementById("storyModal").classList.add("open");
+    }
+
+    function shiftDate(days) {
+      const cur = new Date(document.getElementById("storyDateInput").value + "T12:00:00");
+      if (isNaN(cur.getTime())) return;
+      cur.setDate(cur.getDate() + days);
+      const y = cur.getFullYear();
+      const m = String(cur.getMonth() + 1).padStart(2, "0");
+      const d = String(cur.getDate()).padStart(2, "0");
+      document.getElementById("storyDateInput").value = `${y}-${m}-${d}`;
+    }
+
+    function saveStoryMeta() {
+      const d = document.getElementById("storyDateInput").value;
+      if (d) state.storyDate = d;
+      state.summary = document.getElementById("summaryInput").value.trim();
+      saveState();
+      renderChat();
+      closeModal("storyModal");
+      showToast("剧情日期与摘要已更新");
+    }
+
+    async function generateSummary() {
+      if (!state.settings.apiKey.trim()) {
+        showToast("请先设置 API Key");
+        return;
+      }
+      const btn = document.getElementById("summarizeBtn");
+      btn.disabled = true;
+      btn.textContent = "总结中…";
+      try {
+        const transcript = state.messages
+          .map(m => `${m.role === "model" ? "Jimmy" : "Elena"}: ${m.text}`)
+          .join("\n\n");
+
+        const payload = {
+          model: getActiveModel(),
+          messages: [{
+            role: "user",
+            content: `Summarize the following 1970 roleplay between Jimmy Page and Elena concisely in English (max 180 words). Preserve key emotional beats, promises, dates, letters, and unresolved tension.
+
+Previous summary:
+${state.summary || "None"}
+
+Recent transcript:
+${transcript}`
+          }],
+          temperature: 0.4,
+          max_tokens: 2000,
+          stream: false
+        };
+        const sumText = await callAPI(payload);
+        document.getElementById("summaryInput").value = sumText;
+        state.summary = sumText;
+        saveState();
+        showToast("已生成并保存摘要");
+      } catch (e) {
+        alert("总结失败：" + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "AI 总结当前对话";
+      }
+    }
+
+    function openLettersModal() {
+      renderLetters();
+      document.getElementById("lettersModal").classList.add("open");
+    }
+
+    function renderLetters() {
+      const box = document.getElementById("lettersContainer");
+      box.innerHTML = "";
+      state.letters.forEach((l, idx) => {
+        const card = document.createElement("div");
+        card.className = "card-box";
+        card.innerHTML = `
+          <h4>${escapeHtml(l.title)}</h4>
+          <div style="white-space:pre-wrap;">${escapeHtml(l.body)}</div>
+          <div style="margin-top:8px;">
+            <button class="tool-link" onclick="deleteLetter(${idx})">删除这封信</button>
+          </div>
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    function addLetter() {
+      const title = document.getElementById("newLetterTitle").value.trim();
+      const body = document.getElementById("newLetterBody").value.trim();
+      if (!title || !body) {
+        showToast("请填写信件标题和内容");
+        return;
+      }
+      state.letters.push({ id: "l_" + Date.now(), title, body });
+      document.getElementById("newLetterTitle").value = "";
+      document.getElementById("newLetterBody").value = "";
+      saveState();
+      renderLetters();
+      showToast("信件已存入背包");
+    }
+
+    function deleteLetter(idx) {
+      if (confirm("删除这封信？")) {
+        state.letters.splice(idx, 1);
+        saveState();
+        renderLetters();
+      }
+    }
+
+    function exportBackup() {
+      const copy = structuredCloneSafe(state);
+      copy.settings.apiKey = ""; // avoid accidentally leaking key in backup file
+      const blob = new Blob([JSON.stringify(copy, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `jimmy-page-${state.storyDate}.json`;
+      a.click();
+    }
+
+    function triggerImport() {
+      document.getElementById("importFile").click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const keepKey = state.settings.apiKey;
+          state = {
+            ...structuredCloneSafe(DEFAULT_STATE),
+            ...parsed,
+            settings: {
+              ...DEFAULT_STATE.settings,
+              ...(parsed.settings || {}),
+              apiKey: parsed.settings?.apiKey || keepKey
+            }
+          };
+          saveState();
+          renderChat();
+          closeModal("storyModal");
+          showToast("存档导入成功");
+        } catch {
+          alert("存档文件格式无效");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    }
+
+    function resetStory() {
+      if (confirm("确定清空当前对话，重新回到 1970年5月27日 的开局吗？（API 设置会保留）")) {
+        const keepSettings = state.settings;
+        state = structuredCloneSafe(DEFAULT_STATE);
+        state.settings = keepSettings;
+        saveState();
+        renderChat();
+        closeModal("storyModal");
+        showToast("已重置回 Headley Grange 初见");
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function backdropClose(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    // Auto-resize textarea
+    const userInput = document.getElementById("userInput");
+    function autoResizeInput() {
+      userInput.style.height = "auto";
+      userInput.style.height = Math.min(userInput.scrollHeight, 130) + "px";
+    }
+    userInput.addEventListener("input", autoResizeInput);
+
+    // Init
+    renderChat();
+  </script>
+</body>
+</html>
