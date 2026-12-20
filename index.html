@@ -856,7 +856,7 @@ Jimmy Page: <thought>Bloody critics. They hear Whole Lotta Love once and decide 
         baseUrl: "https://api.deepseek.com",
         model: "deepseek-v4-pro",
         effort: "medium",
-        maxTokens: 2000,
+        maxTokens: 4096,
         temperature: 0.9,
         topP: 0.95,
         contextLimit: 24
@@ -880,8 +880,10 @@ Jimmy Page: <thought>Bloody critics. They hear Whole Lotta Love once and decide 
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredCloneSafe(DEFAULT_STATE);
         const parsed = JSON.parse(raw);
+        const mergedSettings = { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) };
+        if (Number(mergedSettings.maxTokens) <= 2000) mergedSettings.maxTokens = 4096;
         return {
-          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+          settings: mergedSettings,
           storyDate: parsed.storyDate || "1970-05-27",
           scene: { ...DEFAULT_SCENE, ...(parsed.scene || {}) },
           starlog: Array.isArray(parsed.starlog) ? parsed.starlog : [],
@@ -930,6 +932,17 @@ Jimmy Page: <thought>Bloody critics. They hear Whole Lotta Love once and decide 
       if (thoughtMatch) {
         thought = thoughtMatch[1].trim();
         text = text.replace(thoughtMatch[0], "");
+      } else {
+        // Handle unclosed <thought> if cut short
+        const openIdx = text.search(/<thought>/i);
+        if (openIdx !== -1) {
+          const rest = text.slice(openIdx + 9);
+          const splitIdx = rest.indexOf("\n\n");
+          if (splitIdx !== -1) {
+            thought = rest.slice(0, splitIdx).trim();
+            text = (text.slice(0, openIdx) + rest.slice(splitIdx + 2)).trim();
+          }
+        }
       }
 
       const stateMatch = text.match(/<state>([\s\S]*?)<\/state>/i);
@@ -940,6 +953,9 @@ Jimmy Page: <thought>Bloody critics. They hear Whole Lotta Love once and decide 
           stateUpdate = null;
         }
         text = text.replace(stateMatch[0], "");
+      } else {
+        // Strip any trailing incomplete <state>... fragment
+        text = text.replace(/<state>[\s\S]*$/i, "");
       }
 
       return { visible: text.trim(), thought, stateUpdate };
@@ -1022,6 +1038,15 @@ Jimmy Page: <thought>Bloody critics. They hear Whole Lotta Love once and decide 
         editBtn.textContent = "编辑";
         editBtn.onclick = () => editMessage(idx);
         tools.appendChild(editBtn);
+
+        if (m.role === "user" && idx === state.messages.length - 1) {
+          const retryBtn = document.createElement("button");
+          retryBtn.className = "tool-link";
+          retryBtn.textContent = "↻ 重试回复";
+          retryBtn.style.color = "var(--accent)";
+          retryBtn.onclick = () => { if (!isBusy) fetchReply(); };
+          tools.appendChild(retryBtn);
+        }
 
         if (m.role === "model" && idx === state.messages.length - 1 && idx > 0) {
           const regenBtn = document.createElement("button");
@@ -1135,29 +1160,41 @@ ${summaryBlock}`;
       const triggeredLore = getTriggeredLore(sliced);
       const authorNote = buildAuthorNote();
 
+      // Re-include <thought> only on the last 2 assistant messages so the model consistently mirrors the format
+      let assistantSeen = 0;
+      const includeThoughtIndices = new Set();
+      for (let i = sliced.length - 1; i >= 0; i--) {
+        if (sliced[i].role === "model" && sliced[i].thought) {
+          includeThoughtIndices.add(i);
+          assistantSeen++;
+          if (assistantSeen >= 2) break;
+        }
+      }
+
       const raw = [];
       if (sliced.length && sliced[0].role === "model") {
         raw.push({ role: "user", text: "[Opening scene: Elena arrives at Headley Grange in late May 1970.]" });
       }
-      sliced.forEach(m => {
+      sliced.forEach((m, idx) => {
+        const msgText = (m.role === "model" && includeThoughtIndices.has(idx))
+          ? `<thought>${m.thought}</thought>\n${m.text}`
+          : m.text;
         if (raw.length && raw[raw.length - 1].role === m.role) {
-          raw[raw.length - 1].text += "\n\n" + m.text;
+          raw[raw.length - 1].text += "\n\n" + msgText;
         } else {
-          raw.push({ role: m.role, text: m.text });
+          raw.push({ role: m.role, text: msgText });
         }
       });
 
-      let systemText = buildSystemInstruction(triggeredLore);
-      const targetIdx = raw.length - 4;
-      if (targetIdx >= 0) {
-        raw[targetIdx].text = `${authorNote}\n\n${raw[targetIdx].text}`;
-      } else {
-        systemText += `\n\n## Current Turn Instructions\n${authorNote}`;
-      }
+      const systemText = buildSystemInstruction(triggeredLore);
 
       return [
         { role: "system", content: systemText },
-        ...raw.map(r => ({ role: r.role === "model" ? "assistant" : "user", content: r.text }))
+        ...raw.map(r => ({ role: r.role === "model" ? "assistant" : "user", content: r.text })),
+        {
+          role: "system",
+          content: `${authorNote}\n\nREMINDER FOR THIS REPLY: Begin with <thought>...</thought> (2–4 sentences), then write Jimmy's visible reply, and end with a single-line <state>{...}</state> JSON tag.`
+        }
       ];
     }
 
@@ -1167,7 +1204,7 @@ ${summaryBlock}`;
         messages: buildMessages(messagesForCall),
         temperature: Number(state.settings.temperature) || 0.9,
         top_p: Number(state.settings.topP) || 0.95,
-        max_tokens: Number(state.settings.maxTokens) || 2000,
+        max_tokens: Math.max(4096, Number(state.settings.maxTokens) || 4096),
         stream: false
       };
       const effort = state.settings.effort || "medium";
@@ -1209,15 +1246,28 @@ ${summaryBlock}`;
     }
 
     async function callWithFallback(messagesForCall) {
-      try {
-        return await callAPI(buildPayload(messagesForCall, true));
-      } catch (err) {
-        // If the model rejects the reasoning_effort parameter, retry without it.
-        if (err.status === 400 && /reason|effort|thinking|unknown|unsupported|parameter/i.test(err.message)) {
-          return await callAPI(buildPayload(messagesForCall, false));
+      let useEffort = true;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          return await callAPI(buildPayload(messagesForCall, useEffort));
+        } catch (err) {
+          lastErr = err;
+          // If the model rejects the reasoning_effort parameter, retry immediately without it.
+          if (useEffort && err.status === 400 && /reason|effort|thinking|unknown|unsupported|parameter/i.test(err.message)) {
+            useEffort = false;
+            continue;
+          }
+          // Auto-retry transient network / rate-limit / 5xx / empty-response errors
+          const isTransient = !err.status || [408, 429, 500, 502, 503, 504].includes(err.status) || /未返回内容|输出额度|fetch|network|timeout/i.test(err.message);
+          if (isTransient && attempt < 2) {
+            await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
+            continue;
+          }
+          throw err;
         }
-        throw err;
       }
+      throw lastErr || new Error("请求失败");
     }
 
     // ================== CHAT ACTIONS ==================
