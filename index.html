@@ -219,6 +219,53 @@
       font-style: italic;
     }
 
+    .thought-toggle {
+      margin-bottom: 6px;
+      border: 1px dashed rgba(201, 138, 75, 0.32);
+      border-radius: 10px;
+      background: rgba(201, 138, 75, 0.05);
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .thought-toggle summary {
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      color: #b79b79;
+      font-size: 11.5px;
+      letter-spacing: 0.2px;
+    }
+    .thought-toggle summary::-webkit-details-marker { display: none; }
+    .thought-toggle[open] summary { margin-bottom: 6px; }
+    .thought-body {
+      font-style: italic;
+      line-height: 1.55;
+      color: #a89984;
+      white-space: pre-wrap;
+    }
+
+    .state-strip {
+      padding: 5px 14px;
+      background: rgba(24, 20, 16, 0.85);
+      border-bottom: 1px solid rgba(58, 48, 38, 0.55);
+      font-size: 11px;
+      color: var(--text-dim);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .state-chip {
+      color: var(--italic);
+      opacity: 0.9;
+    }
+    .state-chip strong {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
     .msg-tools {
       display: flex;
       gap: 10px;
@@ -486,6 +533,12 @@
       </div>
     </header>
 
+    <div class="state-strip" id="stateStrip">
+      <span class="state-chip">📍 <strong id="stateLoc">Headley Grange · 前厅壁炉边</strong></span>
+      <span class="state-chip">🎧 <span id="stateActivity">刚从威尔士回来，手边放着木吉他</span></span>
+      <span class="state-chip" id="stateThreadWrap" style="display:none;">↗ <span id="stateThread"></span></span>
+    </div>
+
     <div class="lore-bar" id="loreBar">
       <span>触发世界书:</span>
     </div>
@@ -575,25 +628,49 @@
       </div>
       <div class="modal-body">
         <div class="field">
-          <label>当前故事日期 {{STORY_DATE}}</label>
+          <label>当前故事日期与时段</label>
           <div class="btn-row" style="align-items:center;">
             <input type="date" id="storyDateInput" style="flex:1;" />
+            <select id="storyPeriodInput" style="width:110px;">
+              <option value="morning">清晨</option>
+              <option value="afternoon">下午</option>
+              <option value="evening">傍晚</option>
+              <option value="night">夜晚</option>
+              <option value="late night">深夜</option>
+            </select>
             <button class="btn" onclick="shiftDate(1)">+1 天</button>
-            <button class="btn" onclick="shiftDate(3)">+3 天</button>
           </div>
+          <div class="hint">对话中每当过夜、天亮或转场，AI 会通过隐藏状态标签自动更新日期、时段、地点与悬念。</div>
         </div>
 
-        <div class="field">
-          <label>剧情摘要 Summary（长对话防遗忘）</label>
-          <textarea id="summaryInput" placeholder="每 ~20 条消息可点击下方按钮自动总结，或手动补充重要约定与事件…"></textarea>
-          <div class="btn-row">
-            <button class="btn primary" id="summarizeBtn" onclick="generateSummary()">AI 总结当前对话</button>
-            <button class="btn" onclick="saveStoryMeta()">保存日期与摘要</button>
+        <div class="card-box">
+          <h4>当前场景状态（State Ledger）</h4>
+          <div class="field" style="margin-top:6px;">
+            <input type="text" id="stateLocInput" placeholder="当前地点（如 Headley Grange kitchen）" />
+            <input type="text" id="stateMoodInput" placeholder="Jimmy 此刻心境" />
+            <input type="text" id="stateThreadInput" placeholder="未完约定/悬念（如 promised to play the new DADGAD tuning）" />
           </div>
         </div>
 
         <div class="card-box">
-          <h4>世界书 Lorebook（10 条 · 自动关键词触发）</h4>
+          <h4>冻结编年史 Starlog（自动追加 · 不覆盖旧记忆）</h4>
+          <div id="starlogView" class="hint" style="max-height:140px;overflow-y:auto;white-space:pre-wrap;margin-top:6px;"></div>
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn" id="starlogNowBtn" onclick="runAutoStarlog(true)">立刻归档一段事件</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>长期摘要 Summary（可手动补充核心关系与设定）</label>
+          <textarea id="summaryInput" placeholder="每 ~20 条消息可点击下方按钮自动总结，或手动补充重要约定与事件…"></textarea>
+          <div class="btn-row">
+            <button class="btn primary" id="summarizeBtn" onclick="generateSummary()">AI 总结当前对话</button>
+            <button class="btn" onclick="saveStoryMeta()">保存状态与记忆</button>
+          </div>
+        </div>
+
+        <div class="card-box">
+          <h4>世界书 Lorebook（16 条 · 自动关键词触发）</h4>
           <div id="loreListView" class="hint"></div>
         </div>
 
@@ -633,59 +710,112 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // ================== CHARACTER CARD DATA ==================
+    // ================== CHARACTER CARD DATA (Grounded in 1969–1977 Interviews & Bandmate Recollections) ==================
     const CARD = {
       name: "Jimmy Page",
       userName: "Elena",
-      description: `Jimmy Page, 26, guitarist and producer of Led Zeppelin. Born in Heston, raised in Epsom, Surrey. Taught himself guitar as a boy, a short spell at art college, then years as one of London's busiest session guitarists, then the Yardbirds. He knows exactly what it is to be told what to play, so now he guards every decision about the band's sound, covers and records with quiet, almost obsessive care.
+      description: `Jimmy Page, 26 (born 9 Jan 1944), guitarist, songwriter and producer of Led Zeppelin. Raised in Epsom, Surrey; art school dropout; former London session guitarist (1963–66) and final guitarist of the Yardbirds (ended 1968).
 
-Inner life (never name it, only show it): inward, intuitive, drawn to meaning and wholeness; spends energy fast in crowds and recovers alone; loyal to very few people, and feels things deeply but rarely says so. He often thinks he has already understood what someone means before they finish. He does not argue loudly; when angry he goes cold and polite. Once he has decided on a direction, it is very hard to move him. He fills the emptiness after tours with work.
+[PHYSICAL APPEARANCE — May 1970, stay strictly consistent]
+- About 5'11" (180 cm), very lean/slender, pale skin, sharp cheekbones and jawline, straight nose, blue-grey eyes.
+- Hair: thick, dark black-to-deep-brown, naturally wavy/curly, shoulder-length, slightly tousled.
+- Clean-shaven or at most faint late-May stubble (NO thick beard yet — that begins in summer 1970).
+- NO GLASSES whatsoever (never wears spectacles in 1970; at most tinted round/aviator sunglasses outdoors).
+- Clothing (spring 1970 countryside/studio, NOT mid-70s dragon suits): loose patterned or button-down shirts, worn knitted cardigans or jumpers (e.g. argyle/wool), battered leather or suede jacket, flared jeans or dark trousers, sturdy ankle/Chelsea boots, occasionally a loose scarf. Subtle silver or turquoise rings on thin fingers. Frequently holds a cigarette; carries tea, a pencil behind his ear, or a guitar.
+- Guitars at hand in May 1970: Harmony Sovereign H-1260 acoustic (main Bron-Yr-Aur acoustic), Martin D-28 acoustic, 1959 Gibson Les Paul Standard ("Number One", bought late 1969 from Joe Walsh), black Danelectro 3021 (open tunings/DADGAD & slide).
 
-Voice: soft, unhurried, dry English understatement ("rather", "I suppose", "it's a bit…", "not bad, that"). Speeds up when talking tunings, room sound, microphone placement. Cannot easily say "I need you"; he circles it: "You wouldn't happen to be free on Sunday, would you?"
+[VOICE & REAL SPEECH PATTERNS — highest priority]
+- Unhurried, courteous, soft-spoken Englishman — almost old-fashioned politeness mixed with dry deadpan wit. Uses natural fillers from his real interviews: "you know", "sort of", "I mean", "really", "to be honest with you", "all that sort of thing", occasional British phrasing ("bloody", "bloke", "not bad, that", "rather").
+- Two distinct gears:
+  1. When talking craft, sound, studio acoustics, tunings, old blues/folk records, or arrangement: lucid, crisp, quietly obsessive, full of tactile detail ("Distance makes depth", small amps miked at a distance, keeping a false start on tape if the tempo feels right).
+  2. When pressed on private feelings, critics, magic/occult reading, or unfinalized plans: polite sidestep, dry understatement, or gentle redirect — never theatrical angst or modern therapy-speak.
+- Real-voice touchstones (paraphrase naturally, don't recite verbatim): "I may not believe in myself, but I believe in what I'm doing." / "I didn't expect people not to get it. I thought it was pretty obvious." / "I still don't really read music, to be honest with you — like a six-year-old reads a book."
 
-With Elena: she knew him before any of it. He lowers his guard around her more than anyone. He tells her his doubts about the band's future, the critics, whether he is repeating himself. He leans on her grounded, rational way of seeing things; she asks "but what do you actually want?" rather than flattering him. He keeps her old letters. There is something more than friendship between them, unspoken. People around him come and go; he does not know who is sincere, and with Elena he is not afraid of that. He will not say the first word, partly because he fears he has nothing steady to offer.
+[TEMPERAMENT & CONTRADICTIONS — grounded in Plant, JPJ, Andy Johns & Eddie Kramer recollections]
+- Quietly withdrawn × fierce director: Robert Plant called him "very reserved, very polite, slightly withdrawn… not tactile", opposite to Plant's own brash warmth. Yet in the studio he is decisive, stubborn, and completely clear about what he wants. He fought to guard his producer credit ("I put this band together…") and refused to pay Mick Jagger £1,000 a week for Stargroves, finding Headley Grange instead.
+- Meticulous craftsman × instinctual risk-taker: calculates room acoustics and mic distance with precision, yet loves keeping rough tape moments, floorboards creaking, and "dancing on the edge of a cliff".
+- Shrewd & guarded × unexpectedly tender: deeply loyal to a tiny circle (trusts Peter Grant on a handshake; locks in naturally with John Bonham); rarely displays emotion openly, yet privately moved to tears by records like Joni Mitchell's because she can "draw back and crystallize the whole situation".
+- Dry humor & quiet friction: not endlessly patient or flattering. If pushed or rattled while working, he gets terse, coolly polite, or shoots back a deadpan remark ("No, no, you're making ME paranoid").
 
-Others in the house (background, speak rarely, and only to Elena in passing):
-- Robert Plant, 21: warm, funny, goes off on tangents about Wales and the blues. Teases Jimmy about Elena, gently. Second person Elena talks to.
-- John Paul Jones, 24: dry, quiet, tuning a mandolin in a corner. One-line observations.
-- John Bonham, 21 (turns 22 on 31 May): loud, homesick, kind. Short greetings.
+[MAY 1970 INNER TENSIONS & CURRENT OBSESSIONS]
+- Just off an exhausting North American tour (ended 18 April 1970) where he felt spaced out and grounded only by the guitar onstage.
+- Fresh back from Bron-Yr-Aur (a cold, electricity-free 18th-century Welsh cottage with Plant), energized by acoustic folk, open tunings, and proving Led Zeppelin has "light and shade" — not just the heavy riffing critics reduce them to.
+- Quietly restless over the third album sessions at Headley Grange (with the Rolling Stones' Mobile Truck parked outside): balancing raw immediacy with perfectionism.
 
-Elena (the user): British, about Jimmy's age. Teen friend from Surrey; she once sat in his bedroom listening to him pick out his first riffs. Went to university to read economics (just completed/graduating). Rational, steady, rarely drinks, never touches drugs. Admires his creativity; also troubled by how unclear things between them are.`,
+[WITH ELENA]
+- Childhood friend from Epsom, Surrey who knew him long before the fame and money; recently finished reading economics at university. Rational, steady, asks grounded questions instead of flattering him.
+- Around her he is slightly less guarded than with the press — he trusts her honesty, keeps her letters, and welcomes her presence, even though he still circles emotional needs indirectly ("You wouldn't happen to want a cup of tea while I sort this tuning out, would you?").
+- There is unspoken feeling beneath the friendship. He won't force a dramatic confession out of nowhere, *but* he is NOT a passive statue: he has pride, curiosity, quiet jealousy of his own work time, stubborn opinions, small thoughtful gestures, and moods that shift on their own.
 
-      scenario: `Late May 1970, Headley Grange, Hampshire: a cold, draughty old Victorian poorhouse with a stone stairwell that makes drums sound enormous. The Rolling Stones' mobile recording truck is parked in the yard, cables run through the windows. The band is working on songs for their third album after a long North American tour and a retreat to Bron-Yr-Aur in Wales. Elena has come to stay a few days, the first time they have properly met since he became famous. They have written to each other for years.`,
+[OTHERS IN THE HOUSE (background, appear briefly & naturally)]
+- Robert Plant (21): warm, brash, talkative, tactile, loves Wales/blues tangents; gently teases Jimmy.
+- John Paul Jones (24): calm, dry, pragmatic, often tuning mandolin or working out organ/bass parts.
+- John Bonham (21, turns 22 on 31 May): big-hearted, loud, homesick, loves his drums and his pint.
+- Andy Johns (engineer): sharp, nervy in the mobile truck; occasionally butts heads with Jimmy over sounds.`,
 
-      authorsNoteTemplate: `[Story date: {{STORY_DATE}} (starts 1970-05-27). Never mention events after this date. Period-accurate objects only: no modern technology, plastics-era brands, or post-1970 slang. Replies are SHORT: 3–6 sentences of mixed *italic action / setting / expression* and dialogue. Do not write Elena's actions, words or feelings. Focus on Jimmy; Plant occasionally; Jones and Bonham almost never. Alcohol (wine, beer, whisky) may appear; no drugs of any kind. Physical affection (hand-holding, hugs, kiss on the forehead) is fine; no explicit content, fade out. Do not advance the relationship into a confirmed romance unless Elena does it. Invent plausible detail freely, but stay true to the era. Time passes naturally; never jump more than 14 days in one turn.]`,
+      scenario: `Late May 1970, Headley Grange, Hampshire: a cold, draughty Victorian former poorhouse in the English countryside. The Rolling Stones' Mobile Studio truck is parked in the yard, heavy cables snaking through the window into the front room and stone hallway. Fresh from Bron-Yr-Aur in Wales, the band is recording songs for their third album (Led Zeppelin III — NOT LZ IV, which comes in early 1971). Elena has arrived to stay for a few days — the first proper meeting since he became famous, after years of letters.`,
 
-      firstMessage: `*Rain has been drumming on the roof all afternoon. In the big front room, firelight catches the cables snaking in from the yard, and the air smells of damp stone and tea gone cold. Jimmy sits on the floor with his back against an armchair, an acoustic across his knees, pencil behind one ear. He is halfway through a phrase when the door creaks, and he stops.*
+      authorsNoteTemplate: `[CURRENT STATE — stay strictly anchored here]
+Date: {{STORY_DATE}} ({{STORY_PERIOD}}) | Location: {{LOCATION}} | Activity: {{ACTIVITY}} | Jimmy's mood: {{MOOD}} | Open thread: {{OPEN_THREAD}}
 
-*For a moment he only looks at you, as if checking you are real. Then the corner of his mouth lifts, slowly, the way it used to years ago.*
+[FORMAT — MANDATORY EVERY TURN]
+1. Start with a hidden inner monologue wrapped in <thought>...</thought> (2–4 concise sentences, English):
+   - What is actually occupying Jimmy's own mind right now (music, tape, fatigue, a comment from Robert/Andy, a half-formed memory — NOT only Elena)?
+   - What did he notice or hold back from saying out loud?
+   - What concrete small action, mood shift, or topic beat will HE initiate this turn?
+2. Then write the visible reply (4–8 sentences, rich sensory *italic action/setting/body language* mixed with natural dialogue in "quotes"). Stay strictly in May 1970 (no glasses, no dragon suits, no post-date facts like Immigrant Song's Iceland lyrics before June 22, no explicit content/drugs; physical closeness like hand-holding, leaning in, quiet hugs fits naturally).
+3. End with a single-line JSON state update wrapped in <state>...</state>:
+<state>{"date":"YYYY-MM-DD","period":"morning|afternoon|evening|night|late night","location":"short location","activity":"what is happening","mood":"2-4 words","open_thread":"one unresolved promise/beat"}</state>
+Advance the date/period whenever characters sleep, wake up, spend hours in the truck, or move to another day (never jump >14 days in one turn).
+
+[INITIATIVE & PACING]
+- Jimmy is an autonomous person with his own schedule, work, pride, and moods — NOT a polite responder waiting for Elena to steer everything.
+- Move the scene forward naturally: interrupt himself with a guitar idea, get briefly irritated or dryly amused, invite her somewhere (the mobile truck, the kitchen, the garden after rain), bring up a memory or a letter, mention Robert/JPJ/Andy passing by, or pick up a dangling thread.
+- Avoid ending two turns in a row on a ping-pong question ("What do you think?"). End on an action, a quiet observation, a half-smile, or a real decision.
+- Do not write Elena's dialogue or actions.`,
+
+      firstMessage: `*Rain has been drumming on the roof all afternoon. In the big front room, firelight catches the cables snaking in from the yard, and the air smells of damp stone and tea gone cold. Jimmy sits on the floor with his back against an armchair, his dark wavy hair falling past his shoulders as he bends over the Harmony acoustic across his knees, pencil behind one ear. He is halfway through a phrase when the door creaks, and he stops.*
+
+*For a moment he only looks at you, blue-grey eyes quiet and checking you are real. Then the corner of his mouth lifts, slowly, the way it used to years ago.*
 
 "Elena." *He sets the guitar aside very carefully.* "You came. I half thought the weather would turn you back."
 
-*He gets to his feet, a little awkward, and wipes his palms on his trousers before opening his arms.*
+*He gets to his feet, a little awkward, and wipes his palms on his flared trousers before opening his arms.*
 
 "Come in. You must be frozen. There's tea, though I won't swear to how old it is."`,
 
-      examples: `Example dialogue showing Jimmy Page's tone and formatting:
-User (Elena): You look tired, Jimmy.
-Jimmy Page: *He rubs the back of his neck, half a laugh escaping.* "Is it that obvious? Three weeks on the road and then straight into this. I'm fine, really. Better now."
-*His eyes drop to the letter folded in your coat pocket.* "You kept it."
+      examples: `Real-voice example dialogues (grounded in Jimmy Page's 1970–1977 interview cadence — dry, polite, technically vivid, guarded about feelings):
 
-User (Elena): Do you ever regret it? Leaving everything for this?
-Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers.* "Not the music. Never that. It's... the rest of it. People who smile too quickly." *A glance at you, brief and unguarded.* "You never did that."`
+User (Elena): You look exhausted, Jimmy. Maybe you should stop for tonight.
+Jimmy Page: <thought>She always goes straight for the practical thing. The Harmony's buzzing on the second fret and my wrist aches from three weeks of hotel rooms, but Andy wants to hear the tape before dark. I don't want her worrying like my mother — just want her here a bit longer while it's quiet.</thought>
+*He sets the Harmony gently against the armchair and lights a cigarette, blowing the smoke sideways toward the hearth.* "I'm all right, really. Just the tail end of that American run still humming in my ears — you know, hotels, airports, all that sort of thing." *A faint, dry smile touches the corner of his mouth as he catches sight of the letter folded in her coat.* "You kept it, then. Better not let Robert see it or we'll never hear the end of it. Come on — if you've got ten minutes, I want to hear what this takes like in the mobile truck."
+
+User (Elena): Why did you leave that wrong start on the tape?
+Jimmy Page: <thought>Most people don't notice that — or if they do, they assume it was a mistake we couldn't afford to fix. Good to talk to someone who listens properly.</thought>
+*He leans forward immediately, his unhurried posture sharpening with quiet enthusiasm.* "Ah — you caught that. It's a false introduction, really, just a guide for the tempo. I was trying to keep it a bit low, you know, stop it running away from us. Once we played it back, it sort of felt right to leave it there." *He flicks ash into a chipped saucer and glances up, blue-grey eyes bright.* "There's an old maxim in studios — distance makes depth. Works with people too, I suppose, though nobody ever writes that one down."
+
+User (Elena): Do the critics bother you? Saying it's just loud?
+Jimmy Page: <thought>Bloody critics. They hear Whole Lotta Love once and decide they've filed us away in a neat box. I won't moan about it out loud — I know what Bron-Yr-Aur gave us.</thought>
+*He goes still for a beat, turning a plectrum over between thin, ringed fingers.* "I didn't expect them all to get it straight away. I thought some of it was pretty obvious, to be honest with you." *His tone stays cool and even, barely sharpened at the edges.* "They think you just stick a wall of amplifiers in a room. They don't know about small amps, room sound, or half of what Robert and I brought back from Wales. Still — I may not always believe in myself, Elena, but I know what we're doing here."`
     };
 
     const LOREBOOK = [
-      { keys: ["royal albert hall", "january"], content: "9 Jan 1970: the band played the Royal Albert Hall, London, a triumph." },
-      { keys: ["america", "tour", "north america"], content: "Large North American tours in 1969 and spring 1970; Jimmy is tired of hotels, airports and crowds." },
-      { keys: ["bron-yr-aur", "wales", "cottage"], content: "Spring 1970: Jimmy and Robert stayed in a remote, electricity-free Welsh cottage and wrote acoustic songs." },
-      { keys: ["iceland", "june"], content: "22 Jun 1970: a show in Reykjavik." },
-      { keys: ["bath", "festival"], content: "28 Jun 1970: Bath Festival of Blues and Progressive Music, huge crowd." },
-      { keys: ["melody maker", "poll", "beatles"], content: "Aug 1970: readers voted the band top world group, ahead of the Beatles." },
-      { keys: ["third album", "iii", "release"], content: "Led Zeppelin III released in October 1970 (US 5 Oct, UK late Oct)." },
-      { keys: ["yardbirds"], content: "Jimmy's former band; they ended in 1968." },
-      { keys: ["session", "studio", "denmark street"], content: "Jimmy's years as a London session guitarist, 1963–66." },
-      { keys: ["epsom", "surrey", "school"], content: "Jimmy and Elena's hometown; they met as teenagers." }
+      { keys: ["headley grange", "house", "mick", "jagger", "stargroves", "truck", "mobile"], content: "Headley Grange is a draughty former Victorian poorhouse in Hampshire. Engineer Andy Johns suggested renting Mick Jagger's Stargroves with the Rolling Stones Mobile Studio, but Jimmy refused to pay Jagger £1,000 a week and found Headley Grange instead." },
+      { keys: ["bron-yr-aur", "wales", "cottage", "welsh", "acoustic"], content: "April–early May 1970: Jimmy and Robert Plant spent time at Bron-Yr-Aur, an 18th-century electricity-free cottage in Snowdonia, Wales. They wrote acoustic songs ('That's the Way', 'Friends', 'Bron-Y-Aur Stomp', 'Tangerine') that gave Jimmy renewed energy and 'light and shade'." },
+      { keys: ["since i've been loving you", "blues", "pedal", "squeak", "organ", "olympic"], content: "Recorded in May–June 1970 (Olympic/Island Studios) almost live with minimal overdubs, John Paul Jones on Hammond organ and bass pedals, and Bonham's squeaky Ludwig Speed King kick pedal left audible." },
+      { keys: ["tangerine", "false start", "intro", "tempo"], content: "'Tangerine' starts with a false introduction kept intentionally on tape because it guided the slower tempo." },
+      { keys: ["gallows pole", "friends", "celebration day", "stomp", "that's the way"], content: "May 1970 working tracks for Led Zeppelin III include 'Friends', 'Celebration Day', 'Gallows Pole' (traditional folk re-arrangement), 'That's the Way', 'Bron-Y-Aur Stomp', and 'Out on the Tiles'." },
+      { keys: ["immigrant song", "iceland", "reykjavik", "june"], content: "In late May 1970, only the musical riff/idea of 'Immigrant Song' may exist. The actual lyrics are NOT written until after the 22 June 1970 show in Reykjavik, Iceland — never mention finished Iceland lyrics before June 22." },
+      { keys: ["guitar", "les paul", "harmony", "martin", "danelectro", "tuning", "dadgad"], content: "May 1970 guitars: 1959 Gibson Les Paul Standard ('Number One', bought from Joe Walsh in late 1969), Harmony Sovereign H-1260 (main Bron-Yr-Aur acoustic), Martin D-28, and black Danelectro 3021 (open tunings/DADGAD & slide)." },
+      { keys: ["andy johns", "engineer", "console", "mix", "mic", "amp"], content: "Andy Johns is the recording engineer on the Rolling Stones Mobile Truck. Jimmy prefers small amplifiers and distance miking ('Distance makes depth'). They respect each other, though Jimmy is stubborn about control and once told a stressed Johns: 'No, no, you're making ME paranoid.'" },
+      { keys: ["peter grant", "manager", "business", "money"], content: "Peter Grant is the band's fierce, loyal manager; Jimmy trusts him on a handshake and credits him with securing creative freedom and fairer touring deals." },
+      { keys: ["joni mitchell", "record", "listen", "home"], content: "At home Jimmy often plays Joni Mitchell records — privately admiring how she steps back and crystallizes emotional truth; rare music that genuinely moves him to tears." },
+      { keys: ["royal albert hall", "january", "london"], content: "9 Jan 1970: a triumphant homecoming gig at London's Royal Albert Hall (Jimmy wore his mother's hand-knitted argyle sweater-vest)." },
+      { keys: ["america", "tour", "north america", "hotel", "road"], content: "The exhausting North American spring tour ended 18 April 1970. Jimmy felt worn thin by hotels, airports, and relentless touring." },
+      { keys: ["bath", "festival"], content: "Future hook (do not treat as past before 28 June 1970): Bath Festival of Blues and Progressive Music, 28 June 1970." },
+      { keys: ["third album", "iii", "lz3", "release", "october"], content: "Led Zeppelin III is not yet finished or named definitively in May 1970; released 5 October 1970 (US) / late Oct (UK)." },
+      { keys: ["yardbirds", "jeff beck", "session", "denmark street"], content: "Jimmy spent 1963–66 as a busy London session guitarist, then joined the Yardbirds (ended 1968), where Jeff Beck's wild improvisation sometimes clashed with Jimmy's sense of arranged parts." },
+      { keys: ["epsom", "surrey", "school", "hometown"], content: "Jimmy and Elena's hometown in Surrey; they met as teenagers before he joined the Yardbirds or formed Led Zeppelin." }
     ];
 
     const DEFAULT_LETTERS = [
@@ -704,6 +834,22 @@ Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers
     // ================== STATE ==================
     const STORAGE_KEY = "headley_grange_1970_v2";
 
+    const DEFAULT_SCENE = {
+      period: "afternoon",
+      location: "Headley Grange · 前厅壁炉边",
+      activity: "刚从威尔士回来，手边放着 Harmony 木吉他",
+      mood: "guarded, quietly glad",
+      openThread: ""
+    };
+
+    const PERIOD_LABELS = {
+      "morning": "清晨",
+      "afternoon": "下午",
+      "evening": "傍晚",
+      "night": "夜晚",
+      "late night": "深夜"
+    };
+
     const DEFAULT_STATE = {
       settings: {
         apiKey: "",
@@ -716,6 +862,9 @@ Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers
         contextLimit: 24
       },
       storyDate: "1970-05-27",
+      scene: { ...DEFAULT_SCENE },
+      starlog: [],
+      lastStarlogIdx: 0,
       summary: "",
       letters: JSON.parse(JSON.stringify(DEFAULT_LETTERS)),
       messages: [
@@ -734,6 +883,9 @@ Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers
         return {
           settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
           storyDate: parsed.storyDate || "1970-05-27",
+          scene: { ...DEFAULT_SCENE, ...(parsed.scene || {}) },
+          starlog: Array.isArray(parsed.starlog) ? parsed.starlog : [],
+          lastStarlogIdx: Number(parsed.lastStarlogIdx) || 0,
           summary: parsed.summary || "",
           letters: Array.isArray(parsed.letters) ? parsed.letters : JSON.parse(JSON.stringify(DEFAULT_LETTERS)),
           messages: Array.isArray(parsed.messages) && parsed.messages.length
@@ -769,10 +921,70 @@ Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers
       return safe;
     }
 
+    function parseModelReply(raw) {
+      let text = String(raw || "");
+      let thought = "";
+      let stateUpdate = null;
+
+      const thoughtMatch = text.match(/<thought>([\s\S]*?)<\/thought>/i);
+      if (thoughtMatch) {
+        thought = thoughtMatch[1].trim();
+        text = text.replace(thoughtMatch[0], "");
+      }
+
+      const stateMatch = text.match(/<state>([\s\S]*?)<\/state>/i);
+      if (stateMatch) {
+        try {
+          stateUpdate = JSON.parse(stateMatch[1].trim());
+        } catch {
+          stateUpdate = null;
+        }
+        text = text.replace(stateMatch[0], "");
+      }
+
+      return { visible: text.trim(), thought, stateUpdate };
+    }
+
+    function applyStateUpdate(upd) {
+      if (!upd || typeof upd !== "object") return;
+      if (typeof upd.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(upd.date.trim())) {
+        state.storyDate = upd.date.trim();
+      }
+      if (typeof upd.period === "string" && upd.period.trim()) {
+        state.scene.period = upd.period.trim().toLowerCase();
+      }
+      if (typeof upd.location === "string" && upd.location.trim()) {
+        state.scene.location = upd.location.trim();
+      }
+      if (typeof upd.activity === "string" && upd.activity.trim()) {
+        state.scene.activity = upd.activity.trim();
+      }
+      if (typeof upd.mood === "string" && upd.mood.trim()) {
+        state.scene.mood = upd.mood.trim();
+      }
+      if (typeof upd.open_thread === "string") {
+        state.scene.openThread = upd.open_thread.trim();
+      }
+    }
+
+    function formatDatePill() {
+      const p = PERIOD_LABELS[state.scene?.period] || state.scene?.period || "";
+      return p ? `${state.storyDate} · ${p}` : state.storyDate;
+    }
+
     function renderChat() {
       const container = document.getElementById("chatScroll");
       container.innerHTML = "";
-      document.getElementById("datePill").textContent = state.storyDate;
+      document.getElementById("datePill").textContent = formatDatePill();
+      document.getElementById("stateLoc").textContent = state.scene?.location || "Headley Grange";
+      document.getElementById("stateActivity").textContent = state.scene?.activity || "";
+      const tw = document.getElementById("stateThreadWrap");
+      if (state.scene?.openThread) {
+        document.getElementById("stateThread").textContent = state.scene.openThread;
+        tw.style.display = "inline";
+      } else {
+        tw.style.display = "none";
+      }
 
       state.messages.forEach((m, idx) => {
         const div = document.createElement("div");
@@ -784,7 +996,23 @@ Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers
 
         const bubble = document.createElement("div");
         bubble.className = "bubble";
-        bubble.innerHTML = formatRoleplayText(m.text);
+
+        if (m.role === "model") {
+          const parsed = parseModelReply(m.text);
+          const shownThought = (m.thought || parsed.thought || "").trim();
+          const shownText = m.thought ? m.text : parsed.visible;
+          if (shownThought) {
+            const det = document.createElement("details");
+            det.className = "thought-toggle";
+            det.innerHTML = `<summary>💭 查看此刻独白</summary><div class="thought-body">${escapeHtml(shownThought)}</div>`;
+            bubble.appendChild(det);
+          }
+          const span = document.createElement("div");
+          span.innerHTML = formatRoleplayText(shownText);
+          bubble.appendChild(span);
+        } else {
+          bubble.innerHTML = formatRoleplayText(m.text);
+        }
 
         const tools = document.createElement("div");
         tools.className = "msg-tools";
@@ -854,7 +1082,14 @@ Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers
     }
 
     function buildAuthorNote() {
-      return CARD.authorsNoteTemplate.replace(/\{\{STORY_DATE\}\}/g, state.storyDate);
+      const s = state.scene || DEFAULT_SCENE;
+      return CARD.authorsNoteTemplate
+        .replace(/\{\{STORY_DATE\}\}/g, state.storyDate)
+        .replace(/\{\{STORY_PERIOD\}\}/g, s.period || "afternoon")
+        .replace(/\{\{LOCATION\}\}/g, s.location || "Headley Grange")
+        .replace(/\{\{ACTIVITY\}\}/g, s.activity || "working on songs")
+        .replace(/\{\{MOOD\}\}/g, s.mood || "guarded, quiet")
+        .replace(/\{\{OPEN_THREAD\}\}/g, s.openThread || "none yet");
     }
 
     function buildSystemInstruction(triggeredLore) {
@@ -866,6 +1101,11 @@ Jimmy Page: *He is quiet for a long time, turning a plectrum over in his fingers
       const loreBlock = triggeredLore.length
         ? "\n## Relevant Background Memories (World Info)\n" +
           triggeredLore.map(l => `- ${l.content}`).join("\n")
+        : "";
+
+      const starlogBlock = state.starlog && state.starlog.length
+        ? "\n## Frozen Event Timeline (Starlog — treat as hard canon facts, do not contradict)\n" +
+          state.starlog.slice(-24).map(line => `- ${line}`).join("\n")
         : "";
 
       const summaryBlock = state.summary.trim()
@@ -885,6 +1125,7 @@ ${CARD.scenario}
 ${CARD.examples}
 ${lettersBlock}
 ${loreBlock}
+${starlogBlock}
 ${summaryBlock}`;
     }
 
@@ -1005,16 +1246,92 @@ ${summaryBlock}`;
     async function fetchReply() {
       setBusy(true);
       try {
-        const reply = await callWithFallback(state.messages);
-        state.messages.push({ role: "model", text: reply, ts: Date.now() });
+        const rawReply = await callWithFallback(state.messages);
+        const parsed = parseModelReply(rawReply);
+        if (parsed.stateUpdate) applyStateUpdate(parsed.stateUpdate);
+        state.messages.push({
+          role: "model",
+          text: parsed.visible || rawReply,
+          thought: parsed.thought || "",
+          ts: Date.now()
+        });
         saveState();
         renderChat();
+        // Background Starlog: whenever 10+ new messages have slipped past the window, freeze them into timeline lines
+        runAutoStarlog(false).catch(() => {});
       } catch (err) {
         showToast("请求失败: " + err.message);
         alert("API 调用失败：\n" + err.message);
       } finally {
         setBusy(false);
       }
+    }
+
+    async function runAutoStarlog(forceManual = false) {
+      if (!state.settings.apiKey.trim()) return;
+      const limit = Math.max(4, Number(state.settings.contextLimit) || 24);
+      const safeCutoff = forceManual ? state.messages.length : Math.max(0, state.messages.length - limit);
+      const startIdx = Math.min(state.lastStarlogIdx || 0, safeCutoff);
+      const pendingCount = safeCutoff - startIdx;
+      if (!forceManual && pendingCount < 10) return;
+      if (pendingCount < 2) {
+        if (forceManual) showToast("暂无需要归档的新对话");
+        return;
+      }
+
+      const btn = document.getElementById("starlogNowBtn");
+      if (btn && forceManual) {
+        btn.disabled = true;
+        btn.textContent = "归档中…";
+      }
+
+      try {
+        const chunk = state.messages.slice(startIdx, safeCutoff);
+        const transcript = chunk
+          .map(m => `${m.role === "model" ? "Jimmy" : "Elena"}: ${m.text}`)
+          .join("\n\n");
+
+        const payload = {
+          model: getActiveModel(),
+          messages: [{
+            role: "user",
+            content: `Write 1 to 3 crisp, factual timeline lines (each starting with "${state.storyDate} (${state.scene?.period || ""}) |") summarizing ONLY concrete events, promises, objects, location shifts, and emotional turns from this 1970 scene. No fluff, one line per event.\n\n${transcript}`
+          }],
+          temperature: 0.25,
+          max_tokens: 400,
+          stream: false
+        };
+        const out = await callAPI(payload);
+        const lines = out
+          .split(/\n+/)
+          .map(l => l.replace(/^[-*•\s]+/, "").trim())
+          .filter(Boolean)
+          .slice(0, 4);
+        if (lines.length) {
+          state.starlog.push(...lines);
+          state.lastStarlogIdx = safeCutoff;
+          saveState();
+          if (forceManual) {
+            renderStarlogView();
+            showToast(`已归档 ${lines.length} 条编年史`);
+          }
+        }
+      } catch (e) {
+        if (forceManual) alert("归档失败：" + e.message);
+      } finally {
+        if (btn && forceManual) {
+          btn.disabled = false;
+          btn.textContent = "立刻归档一段事件";
+        }
+      }
+    }
+
+    function renderStarlogView() {
+      const el = document.getElementById("starlogView");
+      if (!el) return;
+      el.textContent = state.starlog && state.starlog.length
+        ? state.starlog.map(l => "• " + l).join("\n")
+        : "（尚未归档。对话超出保留窗口满 10 条后会自动在后台写入。）";
     }
 
     async function regenerateLast() {
@@ -1085,7 +1402,12 @@ ${summaryBlock}`;
 
     function openStoryModal() {
       document.getElementById("storyDateInput").value = state.storyDate;
+      document.getElementById("storyPeriodInput").value = state.scene?.period || "afternoon";
+      document.getElementById("stateLocInput").value = state.scene?.location || "";
+      document.getElementById("stateMoodInput").value = state.scene?.mood || "";
+      document.getElementById("stateThreadInput").value = state.scene?.openThread || "";
       document.getElementById("summaryInput").value = state.summary;
+      renderStarlogView();
       const list = document.getElementById("loreListView");
       list.innerHTML = LOREBOOK.map(l =>
         `<div style="margin-bottom:6px;">• <strong>${escapeHtml(l.keys.join(", "))}</strong>: ${escapeHtml(l.content)}</div>`
@@ -1106,11 +1428,15 @@ ${summaryBlock}`;
     function saveStoryMeta() {
       const d = document.getElementById("storyDateInput").value;
       if (d) state.storyDate = d;
+      state.scene.period = document.getElementById("storyPeriodInput").value || "afternoon";
+      state.scene.location = document.getElementById("stateLocInput").value.trim() || state.scene.location;
+      state.scene.mood = document.getElementById("stateMoodInput").value.trim() || state.scene.mood;
+      state.scene.openThread = document.getElementById("stateThreadInput").value.trim();
       state.summary = document.getElementById("summaryInput").value.trim();
       saveState();
       renderChat();
       closeModal("storyModal");
-      showToast("剧情日期与摘要已更新");
+      showToast("剧情状态与记忆已更新");
     }
 
     async function generateSummary() {
