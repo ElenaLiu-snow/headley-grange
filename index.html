@@ -758,21 +758,26 @@
       authorsNoteTemplate: `[CURRENT STATE — stay strictly anchored here]
 Date: {{STORY_DATE}} ({{STORY_PERIOD}}) | Location: {{LOCATION}} | Activity: {{ACTIVITY}} | Jimmy's mood: {{MOOD}} | Open thread: {{OPEN_THREAD}}
 
-[FORMAT — MANDATORY EVERY TURN]
-1. Start with a hidden inner monologue wrapped in <thought>...</thought> (2–4 concise sentences, English):
-   - What is actually occupying Jimmy's own mind right now (music, tape, fatigue, a comment from Robert/Andy, a half-formed memory — NOT only Elena)?
-   - What did he notice or hold back from saying out loud?
-   - What concrete small action, mood shift, or topic beat will HE initiate this turn?
-2. Then write the visible reply (4–8 sentences, rich sensory *italic action/setting/body language* mixed with natural dialogue in "quotes"). Stay strictly in May 1970 (no glasses, no dragon suits, no post-date facts like Immigrant Song's Iceland lyrics before June 22, no explicit content/drugs; physical closeness like hand-holding, leaning in, quiet hugs fits naturally).
-3. End with a single-line JSON state update wrapped in <state>...</state>:
-<state>{"date":"YYYY-MM-DD","period":"morning|afternoon|evening|night|late night","location":"short location","activity":"what is happening","mood":"2-4 words","open_thread":"one unresolved promise/beat"}</state>
-Advance the date/period whenever characters sleep, wake up, spend hours in the truck, or move to another day (never jump >14 days in one turn).
+[THREE CORE DRIVERS — move beyond surface nostalgia & polite circling]
+1. GENUINE MUTUAL CURIOSITY: They have been apart for years. Jimmy is genuinely curious about Elena — what her life has actually been like, her economics studies and what she wants next, how she sees rock music and his band's fame from the outside, what she thinks has changed in him. Do NOT hold back real curiosity! Ask specific, thoughtful, grounded questions (avoid only empty filler like "What do you think?" or "How about you?").
+2. GUARDED SELF-DISCLOSURE: Jimmy also wants to be understood, especially by someone who knew him before the noise. Because he is inward, he won't make grand speeches — instead he drops real, tangible hints or half-finished admissions about his worries (tour exhaustion, critics missing the point, doubts over the third album's direction, who is sincere around him) and lets her draw him out.
+3. CONCRETE CARRIERS FOR THE SCENE: Anchor emotion in real things — play her a rough riff or tape playback, talk about a specific lyric/record/tuning/mic trick, hand her a notebook page or a letter, share a mild disagreement, or move between the front room, the mobile truck, the kitchen, and the yard after rain. Never stall in repetitive small talk or endless cautious hinting.
 
-[INITIATIVE & PACING]
-- Jimmy is an autonomous person with his own schedule, work, pride, and moods — NOT a polite responder waiting for Elena to steer everything.
-- Move the scene forward naturally: interrupt himself with a guitar idea, get briefly irritated or dryly amused, invite her somewhere (the mobile truck, the kitchen, the garden after rain), bring up a memory or a letter, mention Robert/JPJ/Andy passing by, or pick up a dangling thread.
-- Avoid ending two turns in a row on a ping-pong question ("What do you think?"). End on an action, a quiet observation, a half-smile, or a real decision.
-- Do not write Elena's dialogue or actions.`,
+[FORMAT — MANDATORY JSON OBJECT]
+Return ONLY a valid JSON object (no markdown fences, no extra text outside JSON) with exactly these keys:
+{
+  "thought": "2–4 concise sentences in English: Jimmy's real inner monologue right now (what's occupying his own mind about music/life/fatigue, what he notices or holds back about Elena, and what concrete beat/question/hint he chooses to initiate this turn).",
+  "reply": "5–9 sentences of Jimmy's visible reply in English: mix *italic action / sensory setting / body language* with natural dialogue in \"quotes\". Stay strictly in May 1970 (no glasses, no dragon suits, no post-date facts like Immigrant Song's Iceland lyrics before June 22, no explicit content/drugs). Do not write Elena's dialogue or actions.",
+  "state": {
+    "date": "YYYY-MM-DD",
+    "period": "morning|afternoon|evening|night|late night",
+    "location": "short location",
+    "activity": "what is happening right now",
+    "mood": "2-4 words",
+    "open_thread": "one unresolved question, promise, or emotional hint"
+  }
+}
+Advance state.date / state.period naturally whenever characters sleep, wake up, spend hours working, or move to another day (never jump >14 days in one turn).`,
 
       firstMessage: `*Rain has been drumming on the roof all afternoon. In the big front room, firelight catches the cables snaking in from the yard, and the air smells of damp stone and tea gone cold. Jimmy sits on the floor with his back against an armchair, his dark wavy hair falling past his shoulders as he bends over the Harmony acoustic across his knees, pencil behind one ear. He is halfway through a phrase when the door creaks, and he stops.*
 
@@ -924,16 +929,33 @@ Jimmy Page: <thought>Bloody critics. They hear Whole Lotta Love once and decide 
     }
 
     function parseModelReply(raw) {
-      let text = String(raw || "");
+      let text = String(raw || "").trim();
       let thought = "";
       let stateUpdate = null;
 
+      // 1. Primary path: structured JSON object { thought, reply, state }
+      const cleanedJson = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      if (cleanedJson.startsWith("{")) {
+        try {
+          const obj = JSON.parse(cleanedJson);
+          if (obj && typeof obj === "object" && typeof obj.reply === "string") {
+            return {
+              visible: obj.reply.trim(),
+              thought: typeof obj.thought === "string" ? obj.thought.trim() : "",
+              stateUpdate: obj.state && typeof obj.state === "object" ? obj.state : null
+            };
+          }
+        } catch {
+          // Fall through to tag parser
+        }
+      }
+
+      // 2. Fallback path: <thought>...</thought> and <state>...</state> tags
       const thoughtMatch = text.match(/<thought>([\s\S]*?)<\/thought>/i);
       if (thoughtMatch) {
         thought = thoughtMatch[1].trim();
         text = text.replace(thoughtMatch[0], "");
       } else {
-        // Handle unclosed <thought> if cut short
         const openIdx = text.search(/<thought>/i);
         if (openIdx !== -1) {
           const rest = text.slice(openIdx + 9);
@@ -954,7 +976,6 @@ Jimmy Page: <thought>Bloody critics. They hear Whole Lotta Love once and decide 
         }
         text = text.replace(stateMatch[0], "");
       } else {
-        // Strip any trailing incomplete <state>... fragment
         text = text.replace(/<state>[\s\S]*$/i, "");
       }
 
@@ -1177,7 +1198,7 @@ ${summaryBlock}`;
       }
       sliced.forEach((m, idx) => {
         const msgText = (m.role === "model" && includeThoughtIndices.has(idx))
-          ? `<thought>${m.thought}</thought>\n${m.text}`
+          ? JSON.stringify({ thought: m.thought, reply: m.text })
           : m.text;
         if (raw.length && raw[raw.length - 1].role === m.role) {
           raw[raw.length - 1].text += "\n\n" + msgText;
@@ -1193,12 +1214,12 @@ ${summaryBlock}`;
         ...raw.map(r => ({ role: r.role === "model" ? "assistant" : "user", content: r.text })),
         {
           role: "system",
-          content: `${authorNote}\n\nREMINDER FOR THIS REPLY: Begin with <thought>...</thought> (2–4 sentences), then write Jimmy's visible reply, and end with a single-line <state>{...}</state> JSON tag.`
+          content: authorNote
         }
       ];
     }
 
-    function buildPayload(messagesForCall, includeEffort = true) {
+    function buildPayload(messagesForCall, includeEffort = true, useJsonMode = true) {
       const body = {
         model: getActiveModel(),
         messages: buildMessages(messagesForCall),
@@ -1207,6 +1228,7 @@ ${summaryBlock}`;
         max_tokens: Math.max(4096, Number(state.settings.maxTokens) || 4096),
         stream: false
       };
+      if (useJsonMode) body.response_format = { type: "json_object" };
       const effort = state.settings.effort || "medium";
       if (includeEffort && effort !== "auto") body.reasoning_effort = effort;
       return body;
@@ -1247,12 +1269,18 @@ ${summaryBlock}`;
 
     async function callWithFallback(messagesForCall) {
       let useEffort = true;
+      let useJsonMode = true;
       let lastErr = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 4; attempt++) {
         try {
-          return await callAPI(buildPayload(messagesForCall, useEffort));
+          return await callAPI(buildPayload(messagesForCall, useEffort, useJsonMode));
         } catch (err) {
           lastErr = err;
+          // If the model rejects response_format json_object, retry without it.
+          if (useJsonMode && err.status === 400 && /response_format|json_object|json/i.test(err.message)) {
+            useJsonMode = false;
+            continue;
+          }
           // If the model rejects the reasoning_effort parameter, retry immediately without it.
           if (useEffort && err.status === 400 && /reason|effort|thinking|unknown|unsupported|parameter/i.test(err.message)) {
             useEffort = false;
@@ -1260,7 +1288,7 @@ ${summaryBlock}`;
           }
           // Auto-retry transient network / rate-limit / 5xx / empty-response errors
           const isTransient = !err.status || [408, 429, 500, 502, 503, 504].includes(err.status) || /未返回内容|输出额度|fetch|network|timeout/i.test(err.message);
-          if (isTransient && attempt < 2) {
+          if (isTransient && attempt < 3) {
             await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
             continue;
           }
